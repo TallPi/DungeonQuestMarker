@@ -1,0 +1,8 @@
+package-as: DungeonQuestMarker
+
+# Files that shouldn't ship inside the addon zip.
+ignore:
+  - build.ps1
+  - dist
+  - art
+  - .gitignore

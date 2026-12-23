@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Dungeon Quest Marker
+## Notes: Marks dungeon quests and their quest chains with an icon, and lists your dungeon quests by dungeon in a small window.
+## Author: Yxmord
+## Version: 1.1.0
+## Category: Quests
+## IconTexture: Interface\AddOns\DungeonQuestMarker\Media\Icon.png
+## X-License: MIT
+## X-Website: https://github.com/TallPi/DungeonQuestMarker
+## SavedVariables: DungeonQuestMarkerDB
+## OptionalDeps: Questie
+
+DungeonQuestMarker.lua
+DungeonQuestWindow.lua

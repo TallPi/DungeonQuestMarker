@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; }
+  body {
+    font-family: "Friz Quadrata TT", Georgia, "Times New Roman", serif;
+    background:
+      radial-gradient(ellipse at 75% 40%, rgba(160,90,30,0.30), transparent 60%),
+      radial-gradient(ellipse at 15% 90%, rgba(120,60,20,0.25), transparent 55%),
+      linear-gradient(160deg, #1c130b 0%, #120b06 55%, #080503 100%);
+    color: #fff; position: relative;
+  }
+  body::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(224,168,90,0.05) 2px, transparent 2px),
+      linear-gradient(90deg, rgba(224,168,90,0.05) 2px, transparent 2px);
+    background-size: 80px 40px;
+  }
+  .scene { position: absolute; inset: 0; display: none; }
+  .scene.on { display: block; }
+
+  .copy { position: absolute; left: 70px; top: 0; bottom: 0; width: 470px;
+          display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 34px; }
+  .brand img { width: 64px; height: 64px; }
+  .brand span { font-size: 22px; color: #ffd100; letter-spacing: 1px; white-space: nowrap; }
+  h1 { font-size: 46px; line-height: 1.12; margin: 0 0 22px; font-weight: normal;
+       color: #fff; text-shadow: 0 3px 12px rgba(0,0,0,0.6); }
+  h1 em { font-style: normal; color: #ffd24a; }
+  p.sub { font-family: "Segoe UI", Arial, sans-serif; font-size: 21px; line-height: 1.5; color: #d6c3a8; margin: 0; }
+
+  /* addon window replica, scaled up */
+  .win { position: absolute; width: 480px; background: rgba(13,13,18,0.93);
+         border: 2px solid rgba(217,165,74,0.7); box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+  .tbar { height: 40px; display: flex; align-items: center; padding: 0 8px 0 14px; background: rgba(153,107,38,0.4); }
+  .tbar .t { flex: 1; color: #ffd100; font-size: 19px; text-shadow: 1px 1px 0 #000; }
+  .tbar .t b { color: #fff; font-weight: normal; }
+  .fbtn { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; color: #fff; background: rgba(0,0,0,0.4); padding: 4px 10px; margin-right: 10px; }
+  .tbtn { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; font-family: Arial, sans-serif; }
+  .close { width: 26px; height: 26px; border-radius: 4px; margin-left: 4px; background: linear-gradient(#a32020, #5a0c0c);
+           border: 1px solid #2a0505; color: #ffd9a0; font: bold 16px Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
+  .rows { padding: 6px 10px 10px; }
+  .head { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 4px; margin-top: 4px;
+          font-family: "Segoe UI", Arial, sans-serif; }
+  .head .f { color: #ddd; width: 12px; font-size: 15px; }
+  .head img { width: 20px; height: 20px; }
+  .head .n { color: #fff; font-size: 17px; font-weight: 600; white-space: nowrap; }
+  .head .rule { flex: 1; height: 1px; background: rgba(217,165,74,0.5); margin: 0 6px; }
+  .head .i { color: #8a8a8a; font-size: 13.5px; white-space: nowrap; }
+  .row { position: relative; height: 52px; padding: 5px 8px 0 40px; }
+  .row.hl { background: rgba(255,255,255,0.09); }
+  .qi { position: absolute; left: 9px; top: 14px; width: 22px; height: 22px; border-radius: 50%;
+        background: radial-gradient(circle at 40% 35%, #fff3a0, #ffc81e 55%, #b57a00);
+        color: #3a2400; font: bold 16px Georgia, serif; display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 0 6px rgba(255,200,30,0.5); }
+  .qi.grey { filter: grayscale(1) brightness(0.9); box-shadow: none; }
+  .qt { font-size: 18.5px; white-space: nowrap; overflow: hidden; text-shadow: 1px 1px 0 #000; padding-right: 50px; display: flex; align-items: center; gap: 6px; }
+  .qt img { width: 17px; height: 17px; }
+  .qt.ready { color: #4dff66; } .qt.act { color: #fff; } .qt.new { color: #ffd100; } .qt.lock { color: #999; }
+  .tag { position: absolute; right: 8px; top: 8px; font-family: "Segoe UI", Arial, sans-serif; font-size: 13.5px; color: #d9a54a; }
+  .qs { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; color: #b3b3b3; margin-top: 3px; white-space: nowrap; overflow: hidden; }
+  .qs .g { color: #4dff66; } .qs .r { color: #ff7070; }
+
+  /* tooltip */
+  .tip { position: absolute; background: rgba(8,8,20,0.95); border: 1px solid #8a8a9a; border-radius: 4px;
+         padding: 10px 14px; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; line-height: 1.45;
+         box-shadow: 0 10px 30px rgba(0,0,0,0.7); }
+  .tip .h { color: #ffd100; font-size: 17px; }
+  .tip .w { color: #fff; } .tip .o { color: #d9a54a; } .tip .d { color: #b0b0b0; }
+  .tip img { width: 15px; height: 15px; vertical-align: -2px; }
+
+  /* quest log replica */
+  .log { position: absolute; width: 470px; background: linear-gradient(#2a2016, #1a130c); border: 3px solid #6b4c22;
+         box-shadow: 0 20px 60px rgba(0,0,0,0.7); padding: 10px 0 14px; font-family: "Segoe UI", Arial, sans-serif; }
+  .log .lt { color: #ffd100; font-family: Georgia, serif; font-size: 20px; padding: 2px 18px 10px; border-bottom: 1px solid #4a3418; margin-bottom: 6px; }
+  .log .lh { color: #ffd100; font-size: 16px; font-weight: 600; padding: 8px 18px 4px; }
+  .log .lq { font-size: 16.5px; padding: 5px 18px 5px 34px; color: #ffd200; display: flex; align-items: center; gap: 6px; }
+  .log .lq img { width: 17px; height: 17px; }
+  .log .lq.hl { background: rgba(255,255,255,0.10); }
+  .log .lq.g { color: #40c040; } .log .lq.o { color: #ff8040; } .log .lq.gr { color: #9d9d9d; }
+
+  .legend { position: absolute; font-family: "Segoe UI", Arial, sans-serif; font-size: 17px; color: #ddd; line-height: 2.1; }
+  .legend img { width: 26px; height: 26px; vertical-align: -7px; margin-right: 10px; }
+
+  /* menu */
+  .menu { position: absolute; background: rgba(12,12,14,0.97); border: 1px solid #555; border-radius: 4px; padding: 8px 0; min-width: 260px;
+          font-family: "Segoe UI", Arial, sans-serif; font-size: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.8); }
+  .menu .mt { color: #ffd100; padding: 4px 18px 6px; }
+  .menu .mi { color: #fff; padding: 5px 18px 5px 44px; position: relative; white-space: nowrap; }
+  .menu .mi.np { padding-left: 18px; }
+  .menu .mi.hov { background: rgba(255,255,255,0.1); }
+  .menu .mi .lv { color: #999; margin-left: 8px; font-size: 14px; }
+  .menu .chk { position: absolute; left: 16px; top: 8px; width: 15px; height: 15px; border: 2px solid #888; }
+  .menu .chk.on::after { content: "✔"; position: absolute; left: 0px; top: -5px; color: #ffd100; font-size: 15px; }
+  .menu .arr { position: absolute; right: 14px; color: #ffd100; }
+  .menu .div { height: 1px; background: #444; margin: 6px 12px; }
+
+  .cursor { position: absolute; width: 34px; height: 40px; }
+
+  /* map */
+  .map { position: absolute; border: 6px solid #4a3415; overflow: hidden;
+         box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 0 60px rgba(80,50,10,0.55);
+         background: radial-gradient(ellipse at 50% 45%, #e6d3a3 0%, #d2b77d 55%, #a98a52 100%); }
+  .map .mtitle { position: absolute; left: 0; right: 0; top: 0; height: 38px; background: rgba(40,25,8,0.85);
+                 color: #ffd100; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .map .mlabel { position: absolute; font-size: 14px; color: #3d2a0e; letter-spacing: 1px; }
+  .chat { position: absolute; padding: 12px 16px; background: rgba(0,0,0,0.55); font-family: "Segoe UI", Arial, sans-serif;
+          font-size: 17px; line-height: 1.6; text-shadow: 1px 1px 1px #000; border-radius: 3px; }
+  .c-tag { color: #d9a54a; } .c-say { color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- =============== 1: hero, the window =============== -->
+<div class="scene" id="s1">
+  <div class="copy">
+    <div class="brand"><img src="logo.svg"><span>DUNGEON QUEST MARKER</span></div>
+    <h1>Every <em>dungeon quest</em>, sorted by dungeon</h1>
+    <p class="sub">A small window with the dungeon quests you're on, and the ones you can still pick up, from Ragefire Chasm to Blackrock Depths.</p>
+  </div>
+  <div class="win" style="left:690px; top:70px;">
+    <div class="tbar"><div class="t">Dungeon Quests <b>(8)</b></div><div class="fbtn">All</div><div class="tbtn">–</div><div class="close">✕</div></div>
+    <div class="rows">
+      <div class="head"><span class="f">–</span><img src="../Media/Dungeon.png"><span class="n">The Deadmines</span><span class="rule"></span><span class="i">17-26 · 2 active, 1 new</span></div>
+      <div class="row"><div class="qi">?</div><div class="qt ready">[22] The Defias Brotherhood</div><div class="qs"><span class="g">Ready to turn in</span> - Gryan Stoutmantle, Westfall</div></div>
+      <div class="row"><div class="qi grey">?</div><div class="qt act">[18] Red Silk Bandanas</div><div class="qs">In your quest log</div></div>
+      <div class="row"><div class="qi">!</div><div class="qt new">[20] Collecting Memories</div><div class="tag">new</div><div class="qs">Wilder Thistlenettle - Stormwind City</div></div>
+      <div class="head"><span class="f">–</span><img src="../Media/Dungeon.png"><span class="n">Blackfathom Deeps</span><span class="rule"></span><span class="i">22-27 · 1 active, 2 new</span></div>
+      <div class="row"><div class="qi grey">?</div><div class="qt act"><img src="../Media/DungeonChain.png">[18] Researching the Corruption</div><div class="qs">Leads to: Knowledge in the Deeps</div></div>
+      <div class="row"><div class="qi">!</div><div class="qt new">[23] Knowledge in the Deeps</div><div class="tag">new</div><div class="qs">Gerrig Bonegrip - Ironforge</div></div>
+      <div class="row"><div class="qi">!</div><div class="qt new">[24] In Search of Thaelrid</div><div class="tag">new</div><div class="qs">Dawnwatcher Shaedlass - Darnassus</div></div>
+      <div class="head"><span class="f">+</span><img src="../Media/Dungeon.png"><span class="n">Gnomeregan</span><span class="rule"></span><span class="i">26-31 · 2 new</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- =============== 2: icons in the quest log =============== -->
+<div class="scene" id="s2">
+  <div class="copy">
+    <div class="brand"><img src="logo.svg"><span>DUNGEON QUEST MARKER</span></div>
+    <h1>Spot dungeon quests <em>in your log</em></h1>
+    <p class="sub">An icon in front of every dungeon quest, and the quests that lead to one, in the quest log and Questie's tracker, tooltips and Journey.</p>
+  </div>
+  <div class="log" style="left:600px; top:90px;">
+    <div class="lt">Quest Log</div>
+    <div class="lh">Westfall</div>
+    <div class="lq g"><img src="../Media/DungeonChain.png">[14] The Defias Brotherhood</div>
+    <div class="lq gr">[11] Westfall Stew</div>
+    <div class="lq hl"><img src="../Media/Dungeon.png">[18] Red Silk Bandanas</div>
+    <div class="lh">The Barrens</div>
+    <div class="lq o"><img src="../Media/Dungeon.png">[21] Smart Drinks</div>
+    <div class="lq">[19] Raptor Thieves</div>
+    <div class="lh">Alterac Valley</div>
+    <div class="lq gr"><img src="../Media/Pvp.png">[60] The Battle of Alterac</div>
+    <div class="lh">Molten Core</div>
+    <div class="lq gr"><img src="../Media/Raid.png">[60] Attunement to the Core</div>
+  </div>
+  <div class="tip" style="left:830px; top:248px; width:390px;">
+    <div class="h">Red Silk Bandanas</div>
+    <div class="d">Scout Riell wants 10 Red Silk Bandanas.</div>
+    <div class="o"><img src="../Media/Dungeon.png"> Dungeon quest: The Deadmines</div>
+  </div>
+  <svg class="cursor" style="left:820px; top:226px;" viewBox="0 0 34 40"><path d="M3 2 L3 32 L11 25 L16 37 L22 34 L17 23 L28 23 Z" fill="#fff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  <div class="legend" style="left:600px; top:560px; display:grid; grid-template-columns: 1fr 1fr; column-gap: 30px; width:620px;">
+    <div><img src="../Media/Dungeon.png">Dungeon quest</div>
+    <div><img src="../Media/DungeonChain.png">Leads to / follows one</div>
+    <div><img src="../Media/Raid.png">Raid quest</div>
+    <div><img src="../Media/Pvp.png">Battleground (PvP) quest</div>
+  </div>
+</div>
+
+<!-- =============== 3: click to the quest giver, pin =============== -->
+<div class="scene" id="s3">
+  <div class="copy" style="width:390px;">
+    <style>#s3 .brand span{font-size:19px;}</style>
+    <div class="brand"><img src="logo.svg"><span>DUNGEON QUEST MARKER</span></div>
+    <h1 style="font-size:42px;">Click to find the <em>quest giver</em></h1>
+    <p class="sub" style="font-size:19px;">The map opens where the quest starts, with Questie's icon flashing. Shift-click to pin it, and TomTom is used if you have it.</p>
+  </div>
+  <div class="win" style="left:470px; top:200px; width:410px;">
+    <div class="tbar"><div class="t">Dungeon Quests <b>(3)</b></div><div class="fbtn">All</div><div class="close">✕</div></div>
+    <div class="rows">
+      <div class="head"><span class="f">–</span><img src="../Media/Dungeon.png"><span class="n">The Deadmines</span><span class="rule"></span><span class="i">17-26</span></div>
+      <div class="row hl"><div class="qi">!</div><div class="qt new">[18] Red Silk Bandanas</div><div class="tag">new</div><div class="qs">Scout Riell - Westfall</div></div>
+      <div class="row"><div class="qi">!</div><div class="qt new">[20] Collecting Memories</div><div class="tag">new</div><div class="qs">Wilder Thistlenettle - Stormwind City</div></div>
+    </div>
+  </div>
+  <svg class="cursor" style="left:690px; top:310px;" viewBox="0 0 34 40"><path d="M3 2 L3 32 L11 25 L16 37 L22 34 L17 23 L28 23 Z" fill="#fff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  <svg style="position:absolute; left:882px; top:240px;" width="60" height="80" viewBox="0 0 60 80">
+    <defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" viewBox="0 0 10 10" refX="5" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#ffd24a"/></marker></defs>
+    <path d="M4 70 C 16 30, 28 22, 50 22" fill="none" stroke="#ffd24a" stroke-width="5" stroke-dasharray="3 11" stroke-linecap="round" marker-end="url(#ah)"/>
+  </svg>
+  <div class="map" style="left:940px; top:90px; width:320px; height:420px;">
+    <div class="mtitle">Westfall</div>
+    <svg style="position:absolute; inset:0;" width="320" height="420" viewBox="0 0 320 420">
+      <g fill="none" stroke="#7a5a2a" stroke-opacity="0.35" stroke-width="2">
+        <path d="M-10 130 C 60 100, 140 160, 220 120 S 330 90, 360 120"/>
+        <path d="M-10 320 C 80 290, 150 350, 240 310 S 330 280, 360 320"/>
+      </g>
+      <g fill="#b99a55" fill-opacity="0.55"><rect x="40" y="200" width="70" height="40"/><rect x="190" y="300" width="80" height="44"/><rect x="200" y="120" width="60" height="38"/></g>
+      <path d="M160 40 C 150 120, 175 200, 160 260 S 140 360, 150 420" fill="none" stroke="#8a6a3a" stroke-width="7" stroke-opacity="0.55"/>
+      <g fill="#5a3a18" fill-opacity="0.7"><rect x="170" y="182" width="14" height="12"/><rect x="186" y="190" width="12" height="10"/><rect x="174" y="200" width="12" height="10"/></g>
+      <g opacity="0.35"><circle cx="80" cy="330" r="9" fill="#ffd24a"/><circle cx="250" cy="90" r="9" fill="#ffd24a"/></g>
+      <!-- flashing quest giver -->
+      <circle cx="205" cy="220" r="38" fill="#ffd24a" fill-opacity="0.18"/>
+      <circle cx="205" cy="220" r="26" fill="none" stroke="#ffe680" stroke-width="3" stroke-opacity="0.9"/>
+      <circle cx="205" cy="220" r="15" fill="#ffc81e" stroke="#5a3204" stroke-width="2.5"/>
+      <text x="205" y="227" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="20" fill="#3a2400">!</text>
+      <!-- map pin -->
+      <g transform="translate(232 160)">
+        <path d="M0 34 C -4 26, -16 18, -16 6 A16 16 0 0 1 16 6 C 16 18, 4 26, 0 34 Z" fill="#e8c34a" stroke="#4a2a04" stroke-width="2.5"/>
+        <circle cx="0" cy="6" r="6" fill="#4a2a04"/>
+      </g>
+    </svg>
+    <div class="mlabel" style="left:52px; top:186px;">Sentinel Hill</div>
+    <div style="position:absolute; left:60px; top:262px; background:rgba(0,0,0,0.85); border:1px solid #888; padding:6px 10px; font-family:'Segoe UI',Arial,sans-serif; font-size:14px; border-radius:3px;">
+      <div style="color:#fff;">Scout Riell</div><div style="color:#ffd100;">Red Silk Bandanas</div>
+    </div>
+  </div>
+  <div class="chat" style="left:470px; top:560px; width:790px;">
+    <div><span class="c-tag">Dungeon Quest Marker:</span> <span class="c-say">Pinned Red Silk Bandanas (Scout Riell) on the map (Westfall 56, 47).</span></div>
+  </div>
+</div>
+
+<!-- =============== 4: choose your dungeons =============== -->
+<div class="scene" id="s4">
+  <div class="copy" style="width:430px;">
+    <div class="brand"><img src="logo.svg"><span>DUNGEON QUEST MARKER</span></div>
+    <h1>Show only the <em>dungeons</em> you run</h1>
+    <p class="sub">Tick the dungeons you care about, hide grey ones, and choose how far above your level to look. Only content that's live on WoW Forever is listed.</p>
+  </div>
+  <div class="win" style="left:560px; top:40px; width:330px; height:250px;">
+    <div class="tbar"><div class="t">Dungeon Quests <b>(5)</b></div><div class="fbtn">All</div><div class="close">✕</div></div>
+    <div class="rows">
+      <div class="head"><span class="f">–</span><img src="../Media/Dungeon.png"><span class="n">Wailing Caverns</span><span class="rule"></span></div>
+      <div class="row"><div class="qi">!</div><div class="qt new">[18] Deviate Hides</div><div class="qs">Nalpak - The Barrens</div></div>
+      <div class="row"><div class="qi">!</div><div class="qt new">[21] Smart Drinks</div><div class="qs">Mebok Mizzyrix - The Barrens</div></div>
+    </div>
+  </div>
+  <div class="menu" style="left:600px; top:110px; width:310px;">
+    <div class="mt">Dungeon Quests</div>
+    <div class="mi"><span class="chk on"></span>Show quests not started</div>
+    <div class="mi"><span class="chk on"></span>Hide grey (too low) dungeons</div>
+    <div class="mi"><span class="chk on"></span>Show raid quests</div>
+    <div class="mi"><span class="chk"></span>Show battleground (PvP) quests</div>
+    <div class="mi np">Quests above your level<span class="arr">▶</span></div>
+    <div class="div"></div>
+    <div class="mi"><span class="chk"></span>Pin on the map when clicking</div>
+    <div class="div"></div>
+    <div class="mi np hov">Dungeons to show<span class="arr">▶</span></div>
+    <div class="mi np">Unfold all dungeons</div>
+    <div class="mi"><span class="chk"></span>Lock position</div>
+  </div>
+  <div class="menu" style="left:915px; top:300px; width:300px;">
+    <div class="mi np">Show all</div>
+    <div class="mi np">Hide all</div>
+    <div class="div"></div>
+    <div class="mt">Dungeons</div>
+    <div class="mi"><span class="chk on"></span>Ragefire Chasm<span class="lv">15</span></div>
+    <div class="mi"><span class="chk on"></span>Wailing Caverns<span class="lv">16</span></div>
+    <div class="mi"><span class="chk"></span>The Deadmines<span class="lv">17</span></div>
+    <div class="mi"><span class="chk"></span>Blackfathom Deeps<span class="lv">22</span></div>
+    <div class="mi hov"><span class="chk on"></span>Shadowfang Keep<span class="lv">25</span></div>
+    <div class="mi"><span class="chk on"></span>Razorfen Kraul<span class="lv">26</span></div>
+    <div class="mi"><span class="chk on"></span>Scarlet Monastery<span class="lv">33</span></div>
+  </div>
+  <svg class="cursor" style="left:1160px; top:546px;" viewBox="0 0 34 40"><path d="M3 2 L3 32 L11 25 L16 37 L22 34 L17 23 L28 23 Z" fill="#fff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>
+</div>
+
+<script>
+  var id = (location.hash || "#s1").slice(1);
+  var el = document.getElementById(id);
+  if (el) el.classList.add("on");
+</script>
+</body>
+</html>
